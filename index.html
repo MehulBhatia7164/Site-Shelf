@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Site Shelf</title>
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+  --bg:#eef2f0; --surface:#ffffff; --ink:#18262b; --muted:#5b6b70;
+  --line:#cfdad6; --accent:#0f6e6e; --accent-ink:#ffffff; --danger:#a63a3a;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#101a1c; --surface:#18262a; --ink:#e6efed; --muted:#93a8a6;
+    --line:#2b3f43; --accent:#4cc3b8; --accent-ink:#08201f; --danger:#e58a8a;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#101a1c; --surface:#18262a; --ink:#e6efed; --muted:#93a8a6;
+  --line:#2b3f43; --accent:#4cc3b8; --accent-ink:#08201f; --danger:#e58a8a;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 18px 60px}
+h1{font:700 2rem/1.1 Georgia,"Times New Roman",serif;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 22px}
+.search{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:8px 0 10px}
+input,textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:11px 13px}
+input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.search input{font-size:1.05rem;padding:14px 16px}
+
+/* categories index */
+.cats{margin:0 0 18px}
+.cats h2{font:600 1rem Georgia,serif;margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--surface);color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:500;font-size:.92rem}
+.chip small{color:var(--muted);margin-left:4px}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chip[aria-pressed="true"] small{color:inherit;opacity:.85}
+.chip.add{border-style:dashed;color:var(--accent);background:transparent}
+.inline{display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap}
+.inline input{flex:1;min-width:160px}
+.inline[hidden]{display:none}
+
+form{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:16px;margin-bottom:24px;display:grid;gap:10px}
+form h2{font:600 1.1rem Georgia,serif;margin:0}
+form.editing{border-color:var(--accent)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.row{grid-template-columns:1fr}}
+label{display:grid;gap:4px;font-size:.9rem;color:var(--muted)}
+textarea{resize:vertical;min-height:64px}
+.err{color:var(--danger);font-size:.9rem;min-height:1.2em;margin:0}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1.5px solid var(--accent);background:var(--accent);color:var(--accent-ink);padding:10px 16px;font-weight:600}
+button.ghost{background:transparent;color:var(--muted);border-color:var(--line);padding:6px 10px;font-weight:500;font-size:.85rem}
+button.ghost:hover{color:var(--accent);border-color:var(--accent)}
+button.ghost.del:hover{color:var(--danger);border-color:var(--danger)}
+.count{color:var(--muted);font-size:.9rem;margin:0 0 10px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+li{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;display:flex;gap:8px;align-items:flex-start;padding:14px 16px}
+li.being-edited{border-color:var(--accent)}
+.body{flex:1;min-width:0}
+.name{font-weight:700;font-size:1.1rem;overflow-wrap:anywhere}
+a.url{color:var(--accent);font-size:.9rem;overflow-wrap:anywhere;display:inline-block}
+a.url:hover{text-decoration:underline}
+.desc{color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.tag{display:inline-block;margin-top:8px;font-size:.78rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 10px;background:transparent}
+button.tag{cursor:pointer;font-weight:500}
+button.tag:hover{color:var(--accent);border-color:var(--accent)}
+.actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.empty{padding:30px 10px;text-align:center;color:var(--muted);display:block;border-style:dashed}
+mark{background:color-mix(in srgb,var(--accent) 30%,transparent);color:inherit;border-radius:3px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Site Shelf</h1>
+  <p class="sub">Save websites with a name, note and category. Click the address to open one.</p>
+
+  <div class="search">
+    <input id="q" type="search" placeholder="Search by name, description, category or address" aria-label="Search saved sites" autocomplete="off">
+  </div>
+
+  <section class="cats" aria-label="Categories">
+    <h2>Categories</h2>
+    <div class="chips" id="chips"></div>
+    <div class="inline" id="newCatBox" hidden>
+      <input id="newCat" placeholder="New category name" maxlength="40" aria-label="New category name">
+      <button type="button" id="newCatSave">Create category</button>
+      <button type="button" class="ghost" id="newCatCancel">Cancel</button>
+    </div>
+    <div class="inline" id="manageBox" hidden>
+      <input id="renameCat" maxlength="40" aria-label="Category name">
+      <button type="button" class="ghost" id="renameBtn">Rename</button>
+      <button type="button" class="ghost del" id="delCatBtn">Delete category</button>
+    </div>
+    <p class="err" id="catErr" role="alert"></p>
+  </section>
+
+  <form id="f" novalidate>
+    <h2 id="formTitle">Add a website</h2>
+    <div class="row">
+      <label>Name<input id="n" placeholder="Example Wiki" maxlength="80"></label>
+      <label>Website address<input id="u" placeholder="example.com" inputmode="url" autocapitalize="off"></label>
+    </div>
+    <div class="row">
+      <label>Category<select id="c"></select></label>
+      <span></span>
+    </div>
+    <label>Description<textarea id="d" placeholder="What is this site for?" maxlength="300"></textarea></label>
+    <p class="err" id="err" role="alert"></p>
+    <div class="btns">
+      <button type="submit" id="saveBtn">Save website</button>
+      <button type="button" class="ghost" id="cancelEdit" hidden>Cancel edit</button>
+    </div>
+  </form>
+
+  <p class="count" id="count"></p>
+  <ul id="list"></ul>
+</main>
+
+<script>
+(function(){
+  var KEY="siteShelf:v1", CKEY="siteShelf:cats:v1";
+  var sites=[], cats=[], active="all", editingId=null;
+
+  function read(k){try{var r=localStorage.getItem(k);var a=r?JSON.parse(r):[];return Array.isArray(a)?a:[]}catch(e){return []}}
+  function write(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+  function save(){write(KEY,sites);write(CKEY,cats)}
+  sites=read(KEY); cats=read(CKEY);
+  sites.forEach(function(s){if(typeof s.cat!=="string")s.cat=""});
+
+  var $=function(id){return document.getElementById(id)};
+  var q=$("q"),list=$("list"),count=$("count"),err=$("err"),catErr=$("catErr");
+
+  function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  function hl(text,term){
+    var t=esc(text); if(!term) return t;
+    var e=esc(term).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+    return t.replace(new RegExp("("+e+")","ig"),"<mark>$1</mark>");
+  }
+  function normUrl(v){
+    v=v.trim(); if(!v) return null;
+    if(!/^https?:\/\//i.test(v)) v="https://"+v;
+    try{var u=new URL(v); if(u.hostname.indexOf(".")===-1&&u.hostname!=="localhost") return null; return u.href}catch(e){return null}
+  }
+  function catById(id){for(var i=0;i<cats.length;i++)if(cats[i].id===id)return cats[i];return null}
+  function catName(id){var c=catById(id);return c?c.name:""}
+  function catExists(name,exceptId){
+    var l=name.toLowerCase();
+    return cats.some(function(c){return c.id!==exceptId&&c.name.toLowerCase()===l});
+  }
+
+  /* ---------- categories index ---------- */
+  function renderChips(){
+    var uncat=sites.filter(function(s){return !catById(s.cat)}).length;
+    var h='<button type="button" class="chip" data-cat="all" aria-pressed="'+(active==="all")+'">All<small>'+sites.length+'</small></button>';
+    cats.forEach(function(c){
+      var n=sites.filter(function(s){return s.cat===c.id}).length;
+      h+='<button type="button" class="chip" data-cat="'+c.id+'" aria-pressed="'+(active===c.id)+'">'+esc(c.name)+'<small>'+n+'</small></button>';
+    });
+    if(cats.length&&uncat) h+='<button type="button" class="chip" data-cat="none" aria-pressed="'+(active==="none")+'">Uncategorized<small>'+uncat+'</small></button>';
+    h+='<button type="button" class="chip add" id="addCatChip">+ New category</button>';
+    $("chips").innerHTML=h;
+    var real=catById(active);
+    $("manageBox").hidden=!real;
+    if(real&&document.activeElement!==$("renameCat")) $("renameCat").value=real.name;
+  }
+  function renderSelect(keep){
+    var cur=keep!==undefined?keep:$("c").value;
+    var h='<option value="">No category</option>';
+    cats.forEach(function(c){h+='<option value="'+c.id+'">'+esc(c.name)+'</option>'});
+    $("c").innerHTML=h;
+    $("c").value=catById(cur)?cur:"";
+  }
+
+  $("chips").addEventListener("click",function(ev){
+    var b=ev.target.closest("button"); if(!b) return;
+    catErr.textContent="";
+    if(b.id==="addCatChip"){$("newCatBox").hidden=false;$("newCat").focus();return}
+    active=b.getAttribute("data-cat");
+    if(!editingId&&catById(active)) $("c").value=active;
+    render();
+  });
+  function createCat(){
+    var name=$("newCat").value.trim();
+    if(!name){catErr.textContent="Enter a name for the category.";return}
+    if(catExists(name)){catErr.textContent="A category with that name already exists.";return}
+    var c={id:uid(),name:name}; cats.push(c); save();
+    catErr.textContent=""; $("newCat").value=""; $("newCatBox").hidden=true;
+    active=c.id; renderSelect(c.id); render();
+  }
+  $("newCatSave").addEventListener("click",createCat);
+  $("newCat").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();createCat()}if(e.key==="Escape"){$("newCatBox").hidden=true}});
+  $("newCatCancel").addEventListener("click",function(){$("newCatBox").hidden=true;catErr.textContent=""});
+
+  $("renameBtn").addEventListener("click",function(){
+    var c=catById(active); if(!c) return;
+    var name=$("renameCat").value.trim();
+    if(!name){catErr.textContent="Enter a name for the category.";return}
+    if(catExists(name,c.id)){catErr.textContent="A category with that name already exists.";return}
+    c.name=name; save(); catErr.textContent=""; renderSelect(); render();
+  });
+  $("delCatBtn").addEventListener("click",function(){
+    var b=$("delCatBtn"), c=catById(active); if(!c) return;
+    if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Confirm delete?";setTimeout(function(){b.dataset.armed="";b.textContent="Delete category"},3000);return}
+    sites.forEach(function(s){if(s.cat===c.id)s.cat=""});
+    cats=cats.filter(function(x){return x.id!==c.id});
+    save(); active="all"; b.dataset.armed=""; b.textContent="Delete category";
+    renderSelect(); render();
+  });
+
+  /* ---------- list ---------- */
+  function render(){
+    renderChips();
+    var term=q.value.trim(), lc=term.toLowerCase();
+    var inCat=sites.filter(function(s){
+      if(active==="all") return true;
+      if(active==="none") return !catById(s.cat);
+      return s.cat===active;
+    });
+    var shown=inCat.filter(function(s){
+      return !lc||(s.name+" "+s.desc+" "+s.url+" "+catName(s.cat)).toLowerCase().indexOf(lc)>-1;
+    });
+    var label=active==="all"?"":(active==="none"?" in Uncategorized":" in "+catName(active));
+    count.textContent=sites.length?(term?shown.length+" of "+inCat.length+" sites match"+label:shown.length+(shown.length===1?" saved site":" saved sites")+label):"";
+    if(!shown.length){
+      list.innerHTML='<li class="empty">'+(sites.length?"No sites to show here.":"Nothing saved yet. Add your first website above.")+"</li>";
+      return;
+    }
+    list.innerHTML=shown.map(function(s){
+      var cn=catName(s.cat);
+      return '<li'+(s.id===editingId?' class="being-edited"':'')+'><div class="body">'+
+        '<div class="name">'+hl(s.name,term)+'</div>'+
+        '<a class="url" href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">'+hl(s.url.replace(/^https?:\/\//,"").replace(/\/$/,""),term)+'</a>'+
+        (s.desc?'<div class="desc">'+hl(s.desc,term)+'</div>':'')+
+        (cn?'<div><button type="button" class="tag" data-filter="'+s.cat+'" title="Show this category">'+hl(cn,term)+'</button></div>':'')+
+        '</div><div class="actions">'+
+        '<button type="button" class="ghost" data-edit="'+s.id+'" aria-label="Edit '+esc(s.name)+'">Edit</button>'+
+        '<button type="button" class="ghost del" data-del="'+s.id+'" aria-label="Delete '+esc(s.name)+'">Delete</button>'+
+        '</div></li>';
+    }).join("");
+  }
+
+  /* ---------- form: add + edit ---------- */
+  function resetForm(){
+    editingId=null; $("f").reset(); err.textContent="";
+    $("formTitle").textContent="Add a website"; $("saveBtn").textContent="Save website";
+    $("cancelEdit").hidden=true; $("f").classList.remove("editing");
+    renderSelect(catById(active)?active:"");
+  }
+  function startEdit(id){
+    var s=sites.filter(function(x){return x.id===id})[0]; if(!s) return;
+    editingId=id; err.textContent="";
+    $("n").value=s.name; $("u").value=s.url; $("d").value=s.desc||"";
+    renderSelect(s.cat);
+    $("formTitle").textContent="Edit website"; $("saveBtn").textContent="Save changes";
+    $("cancelEdit").hidden=false; $("f").classList.add("editing");
+    render();
+    $("f").scrollIntoView({behavior:"smooth",block:"center"});
+    $("n").focus();
+  }
+  $("cancelEdit").addEventListener("click",function(){resetForm();render()});
+
+  $("f").addEventListener("submit",function(ev){
+    ev.preventDefault();
+    var name=$("n").value.trim(), url=normUrl($("u").value), desc=$("d").value.trim(), cat=$("c").value;
+    if(!name){err.textContent="Enter a name for the site.";$("n").focus();return}
+    if(!url){err.textContent="Enter a valid website address, like example.com.";$("u").focus();return}
+    if(editingId){
+      var s=sites.filter(function(x){return x.id===editingId})[0];
+      if(s){s.name=name;s.url=url;s.desc=desc;s.cat=cat}
+    }else{
+      sites.unshift({id:uid(),name:name,url:url,desc:desc,cat:cat});
+    }
+    save(); q.value=""; resetForm(); render();
+  });
+
+  list.addEventListener("click",function(ev){
+    var e=ev.target.closest("[data-edit]");
+    if(e){startEdit(e.getAttribute("data-edit"));return}
+    var f=ev.target.closest("[data-filter]");
+    if(f){active=f.getAttribute("data-filter");render();return}
+    var b=ev.target.closest("[data-del]"); if(!b) return;
+    var id=b.getAttribute("data-del");
+    if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Confirm?";setTimeout(function(){if(b.isConnected){b.dataset.armed="";b.textContent="Delete"}},3000);return}
+    sites=sites.filter(function(s){return s.id!==id}); save();
+    if(editingId===id) resetForm();
+    render();
+  });
+
+  q.addEventListener("input",render);
+  renderSelect(""); render();
+})();
+</script>
+</body>
+</html>

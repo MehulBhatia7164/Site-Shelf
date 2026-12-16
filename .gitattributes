@@ -1,0 +1,18 @@
+# Normalise line endings
+* text=auto eol=lf
+
+# Windows-only scripts
+*.iss text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.exe binary
+
+# Keep the lock file out of language statistics and large diffs
+package-lock.json linguist-generated=true

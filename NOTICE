@@ -1,0 +1,8 @@
+Site Shelf
+Copyright 2026 Mehul Bhatia
+
+This product is licensed under the Apache License, Version 2.0.
+See the LICENSE file for the full text.
+
+Release builds bundle the Electron runtime (MIT License), which includes
+Chromium and Node.js. Their license files are distributed with the runtime.
