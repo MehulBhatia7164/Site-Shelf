@@ -15,13 +15,13 @@ Site Shelf is a small Windows desktop app built with Electron. Your list is stor
 - Open sites in your default browser
 - Light and dark themes that follow your system setting
 
-<!--
+
 ## Screenshots
 
 ![Main window](docs/screenshots/main.png)
 ![Categories](docs/screenshots/categories.png)
 ![Search](docs/screenshots/search.png)
--->
+
 
 ## Download
 
